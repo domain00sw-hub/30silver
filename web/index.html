@@ -80,7 +80,7 @@ tr.ph td{background:var(--blush);font-weight:700;text-align:left;color:var(--acc
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
 // 항목: [이름, 싱글, 부부, 아끼는 법, 표시] 표시 k = 자녀 1명당, r = 전월세일 때
-const GRP = { life:"기본 생활", house:"집", health:"건강·의료", leis:"여가·취미", fam:"가족·관계" };
+const GRP = { life:"기본 생활", house:"집", health:"건강·의료", help:"가사·돌봄", leis:"여가·취미", fam:"가족·관계" };
 const MON = [
  ["먹거리", "life", [
   ["장보기", 30, 50, "마감 할인 시간에 장 보고, 전통시장은 온누리상품권을 할인 구매해서 써요."],
@@ -90,7 +90,12 @@ const MON = [
   ["월세", 50, 60, "주거급여, 지자체 노인 주거 지원 대상인지 확인해요.", "r"],
   ["관리비", 15, 18, "관리비 고지서의 공용 전기·난방 항목을 한 번씩 확인해요."],
   ["전기·가스·수도", 8, 12, "한전 에너지캐시백에 가입하면 아낀 만큼 돌려받아요."],
-  ["인터넷·TV", 3, 3, "약정 끝났으면 결합할인을 다시 받고, 안 보는 유료 채널은 해지해요."]]],
+  ["인터넷·TV", 3, 3, "약정 끝났으면 결합할인을 다시 받고, 안 보는 유료 채널은 해지해요."],
+  ["OTT·유료 구독", 2, 3, "넷플릭스·유튜브 프리미엄 등 · 안 보는 구독은 석 달에 한 번 정리해요."]]],
+ ["가사 도움", "help", [
+  ["가사도우미·청소 대행", 5, 8, "나이 들수록 늘어나는 돈이에요. 지자체 노인맞춤돌봄서비스 대상인지 먼저 확인해요."],
+  ["반찬·식사 배달", 3, 5, "복지관 경로식당·도시락 배달 지원을 알아봐요."],
+  ["응급안전·안부 서비스", 1, 1, "혼자 사시면 지자체 응급안전안심서비스(무료)를 신청해요."]]],
  ["통신·교통", "life", [
   ["휴대폰", 4, 7, "알뜰폰으로 바꾸면 절반 가까이 줄어요. 기초연금 받으면 통신요금 감면도 신청해요."],
   ["대중교통", 3, 5, "만 65세부터 지하철이 무료예요."],
@@ -99,6 +104,7 @@ const MON = [
   ["건강보험료 (지역가입자)", 15, 18, "퇴직 후 최대 36개월은 '임의계속가입'으로 직장 때 보험료를 유지할 수 있어요. 소득이 연 2,000만원 이하면 자녀의 피부양자가 될 수도 있어요."],
   ["실손·보장 보험", 8, 15, "겹치는 보장은 정리하고, 노후실손과 지금 실손을 비교해 봐요."],
   ["병원·약값", 6, 10, "1년 의료비가 많으면 '본인부담상한제' 환급금이 있는지 확인해요."],
+  ["간병·치매 보험", 5, 10, "간병인 보장·치매 진단비가 겹치지 않는지, 납입 끝나는 나이를 확인해요."],
   ["영양제·건강식품", 4, 7, "꼭 필요한 것만 남기고, 병원에서 처방되는 건 처방으로 받아요."],
   ["안경·보청기", 2, 3, "보청기는 청각장애 등록 시 건강보험 지원을 받을 수 있어요."]]],
  ["여가·취미", "leis", [
@@ -106,13 +112,16 @@ const MON = [
   ["취미 (골프·등산·공방)", 10, 15, "동호회·지자체 강좌로 장비·강습비를 나눠요."],
   ["운동 (헬스·수영)", 4, 8, "구민·국민체육센터는 경로 할인이 있어요."],
   ["문화 (공연·영화·책)", 3, 6, "65세부터 영화·공연 경로 할인, 책은 도서관 상호대차로."],
-  ["배움 (문화센터·평생학습)", 3, 5, "평생학습관·노인복지관 강좌는 무료이거나 아주 싸요."]]],
+  ["배움 (문화센터·평생학습)", 3, 5, "평생학습관·노인복지관 강좌는 무료이거나 아주 싸요."],
+  ["텃밭·원예", 2, 3, "지자체 도시텃밭 분양은 1년에 몇만 원이면 돼요."]]],
  ["가족·관계", "fam", [
   ["부모님 용돈·병원비", 15, 20, "형제끼리 정해서 자동이체하면 부담이 고르게 나뉘어요.", "p"],
   ["자녀 생활비·학비 (자녀 1명당)", 50, 50, "독립 시기를 가족과 미리 정해 두면 노후 계획이 훨씬 쉬워져요.", "d"],
   ["자녀·손주 용돈·선물", 3, 3, "자녀 1명당 금액이에요. 한 달 상한을 정해 두면 마음이 편해요.", "k"],
   ["경조사", 8, 10, "경조사 통장을 따로 두면 한 번에 크게 흔들리지 않아요."],
   ["모임 회비", 4, 5, "모임 수를 한 번 정리해 보면 꽤 줄어요."],
+  ["부모님 요양원·간병비 보탬", 20, 30, "노노(老老) 부양 · 부모님 장기요양등급 신청부터 해요. 등급이 나오면 본인부담이 15~20%로 줄어요.", "p"],
+  ["상조 회비", 3, 5, "상조회사 부도에 대비해 선수금 보전 여부를 확인하고, 장례비 통장을 따로 두는 방법도 있어요."],
   ["종교·기부", 3, 5, "기부금은 세액공제를 받을 수 있어요."]]],
  ["나 꾸미기·기타", "life", [
   ["옷·미용", 5, 8, "계절 바뀔 때 한 번에, 아울렛·시즌오프로."],
@@ -128,6 +137,7 @@ const IRR = [
  ["가족 행사", "fam", [
   ["명절 (용돈·선물)", 50, 80, "명절 통장에 매달 조금씩 넣어 두면 한 번에 덜 무거워요."],
   ["생일·기념일", 20, 40, ""],
+  ["부모님 병원·수술비", 100, 100, "형제끼리 미리 분담 비율을 정해 두면 갑자기 큰돈이 나가도 덜 흔들려요.", "p"],
   ["손주 입학·졸업", 20, 20, "자녀 1명당 1년 금액이에요.", "k"]]],
  ["건강", "health", [
   ["치과·임플란트", 40, 60, "65세부터 임플란트 2개까지 건강보험이 적용돼요 (본인부담 30%)."],
@@ -138,6 +148,7 @@ const IRR = [
   ["고양이 병원비·예방접종 · 1마리당", 40, 40, "중성화·접종은 지자체 지원 사업을 먼저 확인해요.", "cat"]]],
  ["집·차", "life", [
   ["가전·가구 교체", 30, 40, "고효율 가전은 한전 환급 사업이 있어요."],
+  ["휴대폰·태블릿 교체", 15, 30, "최신 폰 대신 자급제·효도폰으로 바꾸면 반값이에요."],
   ["집 수리", 30, 50, "지자체 노후주택 집수리 지원 사업을 찾아봐요."],
   ["자동차 정비·소모품", 30, 35, "타이어·오일은 정비소 가격 비교 앱으로 확인해요.", "c"],
   ]],
@@ -146,10 +157,10 @@ const SRC = { np:["국민연금 (나)","--i1"], np2:["국민연금 (배우자)",
 const PHN = ["활동기", "완만기", "돌봄기"], PHA = ["~69세", "70~79세", "80세~"];
 const Y0 = 2026;
 const normAge = birth => birth <= 1952 ? 60 : birth <= 1956 ? 61 : birth <= 1960 ? 62 : birth <= 1964 ? 63 : birth <= 1968 ? 64 : 65;
-const DEF = () => ({ v:1, done:false, job:"r", ill:{}, pen:"np", par:"n", kdep:"i", car:"y", dogs:0, cats:0, carCC:2000, carAge:5, reg:"m", style:"n", inv:"d", invInc:0, invTo:90, loanY:"n", loanPay:0, loanTo:70, kidAllow:0, kallow:"n", kgive:{ wed:1 }, rentCut:20, fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
+const DEF = () => ({ v:1, done:false, job:"r", ill:{}, pen:"np", par:"n", kdep:"i", car:"y", dogs:0, cats:0, carCC:2000, carAge:5, carTo:80, taxi:10, stown:false, stownAt:80, stownFee:250, reg:"m", style:"n", inv:"d", invInc:0, invTo:90, loanY:"n", loanPay:0, loanTo:70, kidAllow:0, kallow:"n", kgive:{ wed:1 }, rentCut:20, fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
   np:100, npAt:null, np2:50, np2At:null, basic:false, pot:10000, potIRP:5000, potAt:60, potYrs:20, potR:3,
   cash:15000, cashR:3, homeV:50000, estV:0, stock:10000, stockG:3, divY:3, rent:0, work:0, workTo:65, hp:0, hpAt:60,
-  mon:{}, irr:{}, addM:{}, addI:{}, ph:{ life:[100,95,90], house:[100,100,100], health:[100,140,200], leis:[100,60,25], fam:[100,80,60] }, careT:"v", care:50, careAt:80, careN:1, ev:null });
+  mon:{}, irr:{}, addM:{}, addI:{}, ph:{ life:[100,95,90], house:[100,100,100], health:[100,140,200], help:[100,200,400], leis:[100,60,25], fam:[100,80,60] }, careT:"v", care:50, careAt:80, careN:1, ev:null });
 let S = DEF();
 try { const v = JSON.parse(localStorage.getItem("silver.v1") || "null"); if (v && v.ph) S = Object.assign(DEF(), v); } catch(e) {}
 const save = () => { try { localStorage.setItem("silver.v1", JSON.stringify(S)); } catch(e) {} };
@@ -165,7 +176,7 @@ const mult = it => it[4] === "k" || it[4] === "d" ? S.kids : it[4] === "dog" ? S
 const KG = [["wed","결혼자금",3000,3],["home","집 마련 도움",5000,5],["biz","사업자금",3000,2]];
 const ORD = i => ["첫째","둘째","셋째","넷째"][i] || (i + 1) + "째";
 function kidEv(){ const ev = []; for (const [k, n, v, d] of KG) if (S.kgive && S.kgive[k]) for (let i = 0; i < S.kids; i++) ev.push({ n:`자녀 ${n} (${ORD(i)})`, age:+S.age + d + i * 3, v, kid:1 }); return ev; }
-function mkEv(){ const ev = kidEv(); if (S.car === "y") ev.push({ n:"차 바꾸기", age:+S.age + 8, v:2500 }); return ev; }
+function mkEv(){ const ev = kidEv(); ev.push({ n:"은퇴 기념 여행·집 단장", age:+S.age + 1, v:1000 }); if (S.car === "y") ev.push({ n:"차 바꾸기", age:+S.age + 8, v:2500 }); return ev; }
 const JOBS = [["w","현업","아직 회사·사업"],["n","재취업","다시 일해요"],["o","노인일자리","시니어 일자리"],["r","은퇴","일 안 해요"]];
 const JOBP = { w:{ work:300, workTo:65 }, n:{ work:200, workTo:68 }, o:{ work:30, workTo:80 }, r:{ work:0, workTo:65 } };
 const ILL = [["bp","고혈압",3,"동네 의원 '만성질환 관리제'에 등록하면 진료비 본인부담이 줄어요."],["dm","당뇨",6,"혈당측정지 같은 당뇨 소모품은 건강보험 지원을 신청해요."],["lp","고지혈증",3,"검사·약을 한 병원에서 같이 하면 진료비가 덜 들어요."],["eye","눈 (백내장·녹내장·황반변성)",5,"백내장 수술은 건강보험이 되지만 다초점 렌즈는 비싸요. 습성 황반변성은 산정특례 등록이 돼요."],["jt","관절·허리",5,"도수·물리치료는 실손 보장 범위를 먼저 확인해요."],["big","암·심장 등 치료 중",20,"중증질환 '산정특례'에 등록하면 본인부담이 5~10%로 줄어요."]];
@@ -201,6 +212,8 @@ function sim(extra){
   extra = extra || 0;
   const monS = secTot(MON, S.mon, S.addM), irrS = secTot(IRR, S.irr, S.addI);
   const grpM = {}; for (const g in GRP) grpM[g] = 0;
+  let carM = 0; MON.forEach(([, g, items], a) => items.forEach((it, c) => { if (it[4] === "c" && vis(it)) carM += amt(S.mon, `${a}-${c}`, it, g); }));
+  IRR.forEach(([, g, items], a) => items.forEach((it, c) => { if (it[4] === "c" && vis(it)) carM += amt(S.irr, `${a}-${c}`, it, g) / 12; })); carM += taxes().car / 12;
   MON.forEach((d, a) => grpM[d[1]] += monS[a]); grpM.health += illSum(); { const T = taxes(); grpM.house += (T.home + T.jong + T.est) / 12; grpM.life += T.car / 12; } IRR.forEach((d, a) => grpM[d[1]] += irrS[a] / 12);
   const P = Math.max(10, Math.min(30, +S.years || 30)), inf = (+S.infl || 0) / 100, cpl = S.fam === "c";
   let cash = +S.cash || 0, stock = +S.stock || 0, pot = (+S.pot || 0) + (+S.potIRP || 0), pmt = 0, potLeft = 0, gone = null, short = 0;
@@ -221,7 +234,8 @@ function sim(extra){
     if (age < S.workTo) inc.work = (+S.work || 0) * f;
     if (age >= S.hpAt) inc.hp = +S.hp || 0;
     let sp = 0; const gsp = {};
-    for (const g in GRP){ gsp[g] = grpM[g] * (S.ph[g][ph] / 100) * f; sp += gsp[g]; }
+    for (const g in GRP){ let v = grpM[g]; if (g === "life" && S.car === "y" && age >= S.carTo) v += (+S.taxi || 0) - carM; if (g === "house" && S.stown && age >= S.stownAt) v *= .3; gsp[g] = v * (S.ph[g][ph] / 100) * f; sp += gsp[g]; }
+    if (S.stown && age >= S.stownAt){ const st = (+S.stownFee || 0) * (S.fam === "c" ? 1.6 : 1) * f; gsp.house += st; sp += st; }
     const care = age >= S.careAt ? (+S.care || 0) * (S.fam === "c" ? +S.careN || 1 : 1) * f : 0, loan = age < S.loanTo ? +S.loanPay || 0 : 0; sp += care + loan + extra * f;
     let evv = 0; if (m % 12 === 0) for (const e of S.ev) if (+e.age === age) evv += (+e.v || 0) * f;
     const totI = Object.values(inc).reduce((a, b) => a + b, 0);
@@ -326,8 +340,8 @@ function pOut(){
    data.map((d, a) => [d, a]).filter(([d]) => d[2].some(vis)).sort((x, y) => tots[y[1]] - tots[x[1]]).map(([[n, g, items], a]) => `<button class="sec" data-sec="${a}"><span class="row"><b>${n}</b><b>${m1(tots[a])}만원${outTab === "i" ? "/년" : ""}</b></span>
     <span class="s" style="display:block;margin:2px 0 6px">${GRP[g]} · ${items.filter(vis).slice(0, 3).map(i => i[0]).join(" · ")}</span><span class="bar" style="height:5px"><i style="width:${tots[a] / mx * 100}%;background:#8a93a3"></i></span></button>`).join("") +
    `<div class="card" style="margin-top:14px"><b style="font-size:18px">큰돈 드는 일</b><div class="s">자녀 결혼, 차 바꾸기처럼 한 번에 나가는 돈 (오늘 가치)</div>` +
-   S.ev.map((e, i) => `<div class="row it"><input class="txt" data-en="${i}" value="${esc(e.n)}" aria-label="이름"><input class="num" style="width:58px" type="number" data-ea="${i}" value="${e.age}" aria-label="나이"><span class="u" style="margin:0">세</span><input class="num" style="width:76px" type="number" data-ev="${i}" value="${e.v}" aria-label="금액"><button class="ghost" data-ex="${i}" aria-label="빼기">✕</button></div>`).join("") +
-   `<div class="s" style="margin-top:4px">이름 · 나이 · 금액(만원)</div><button class="btn line" id="addE" style="margin-top:8px">＋ 큰돈 추가</button></div>
+   S.ev.map((e, i) => `<div class="it"><div class="row"><input class="txt" data-en="${i}" value="${esc(e.n)}" placeholder="무엇에 쓰나요" aria-label="이름"><button class="ghost" data-ex="${i}" aria-label="빼기">✕</button></div><div class="row" style="margin-top:6px;justify-content:flex-end"><input class="num" style="width:70px" type="number" data-ea="${i}" value="${e.age}" aria-label="나이"><span class="u" style="margin:0 8px 0 0">세에</span><input class="num" style="width:100px" type="number" data-ev="${i}" value="${e.v}" aria-label="금액"><span class="u" style="margin:0">만원</span></div></div>`).join("") +
+   `<button class="btn line" id="addE" style="margin-top:8px">＋ 큰돈 추가</button></div>
    <div class="card"><b style="font-size:18px">대출 갚기</b><div class="s">주택담보·신용대출 원리금 · 물가와 상관없이 같은 금액</div>${fld("loanPay", "한 달 갚는 돈", "만원")}${fld("loanTo", "다 갚는 나이", "세")}</div>`;
 }
 function openSec(a){
@@ -350,6 +364,10 @@ function pPh(){
    <div class="seg" style="grid-auto-flow:row;grid-template-columns:1fr 1fr;border-radius:18px">${CARE.map(([v, n, d, c]) => `<button data-care="${v}" class="${S.careT === v ? "on" : ""}" style="border-radius:14px;min-height:62px;line-height:1.25">${n}<br><span style="font-size:13px;font-weight:400">${d} · 약 ${c}만</span></button>`).join("")}</div>
    ${fld("care", "한 달 요양·간병비 (한 사람)", "만원", "방식을 고르면 예시 금액이 들어가요")}${fld("careAt", "요양보호사가 필요해지는 나이", "세", "평균적으로 80대 초중반부터 많이 받아요")}
    ${S.fam === "c" ? `<div class="k">돌봄이 필요한 사람</div>${segH("careN", [[1,"한 사람"],[2,"둘 다"]])}` : ""}</div>
+  ${S.car === "y" ? `<div class="card"><b style="font-size:18px">운전 그만두기</b><div class="s">그 나이부터 차 기름·보험·정비·세금이 빠지고 택시비가 들어가요 · 운전면허 자진 반납하면 지자체 교통카드 지원이 있어요</div>${fld("carTo", "운전 그만두는 나이", "세")}${fld("taxi", "그 뒤 한 달 택시비", "만원")}</div>` : ""}
+  <div class="card"><b style="font-size:18px">실버타운·시니어 레지던스</b><div class="s">들어가면 관리비·공과금 같은 집 비용이 크게 줄고 월 이용료(식사 포함)가 나가요 · 입주 보증금은 '큰돈 드는 일'에 넣어요</div>
+   <div class="seg" style="margin:10px 0 0"><button data-st2="0" class="${!S.stown ? "on" : ""}">계획 없음</button><button data-st2="1" class="${S.stown ? "on" : ""}">들어갈 계획</button></div>
+   ${S.stown ? fld("stownAt", "들어가는 나이", "세") + fld("stownFee", "한 달 이용료 (한 사람)", "만원", "부부는 1.6배로 계산해요") : ""}</div>
   <p class="s">건강·의료는 70대에 1.4배, 80대에 2배로 잡았어요. 내 상황에 맞게 바꿔 보세요.</p>`;
 }
 // ---------- 자산 흐름 ----------
@@ -415,6 +433,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return; const d = t.dataset;
   if (d.ill){ if (d.ill === "none") S.ill = {}; else { const c = S.ill[d.ill] || 0; S.ill[d.ill] = S.fam === "c" ? (c + 1) % 3 : (c ? 0 : 1); } recalc(); if ($("onb").classList.contains("on")) onb(); else if (sheetCtx) sheetCtx(); return; }
   if (d.kg){ S.kgive = S.kgive || {}; S.kgive[d.kg] = !S.kgive[d.kg]; S.ev = S.ev.filter(x => !x.kid).concat(kidEv()); recalc(); if ($("onb").classList.contains("on")) onb(); else if (sheetCtx) sheetCtx(); return; }
+  if (d.st2){ S.stown = d.st2 === "1"; recalc(); return; }
   if (d.care){ S.careT = d.care; S.care = CARE.find(c => c[0] === d.care)[3]; recalc(); return; }
   if (d.at){ aTab = d.at; pIn(); }
   else if (d.ot){ outTab = d.ot; pOut(); }
