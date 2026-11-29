@@ -37,6 +37,7 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8}
 .u{font-size:14px;color:var(--mute);margin-left:4px}
 .bar{display:block;height:8px;border-radius:4px;background:var(--blush);overflow:hidden}.bar i{display:block;height:100%;background:var(--mark)}
 .it{padding:12px 0;border-top:1px solid var(--line)}
+.row.it>span:first-child{flex:1 1 0;overflow-wrap:anywhere}.row.it>span:last-child:not(:first-child){flex:none;display:flex;align-items:center;justify-content:flex-end;min-width:128px}
 .it .tip{font-size:14px;color:var(--mute);margin-top:4px}.it .tip b{color:var(--acc)}
 .sec{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:8px;cursor:pointer}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:20;display:none}
@@ -328,8 +329,8 @@ function pIn(){
    ${decRows().length ? "" : `<div class="tint s" style="margin-bottom:8px">계획 기간에 ${PHN[dec]}가 없어요. 자산 흐름에서 기간을 늘려 보세요.</div>`}
    ${["np","np2","basic","pot","div","hp"].filter(k => avgInc(k) > .05).map(k => `<div class="row it"><span>${SRC[k][0]}<br><span class="s">자동 · 이 나이대 평균</span></span><b class="gain">${m1(avgInc(k))}만</b></div>`).join("")}
    <div class="k" style="margin-top:10px">지금 일</div><div class="seg" style="margin:4px 0 0">${JOBS.map(([v, t]) => `<button data-set="job" data-v="${v}" class="${S.job === v ? "on" : ""}" style="font-size:15px">${t}</button>`).join("")}</div>
-   ${dfld("workD", "일해서 버는 돈", "노인일자리 공익활동형은 월 30만원 안팎")}
-   ${dfld("rentD", "월세 수입 (세전)", `세금·관리비·공실로 ${S.rentCut}% 빼고 계산 · 부동산 칸에서 바꿔요`)}
+   ${dfld("workD", "일해서 버는 돈", ({ w:"회사·사업 · 세후로 넣어요", n:"새 일터 · 세후로 넣어요", o:"공익활동형은 월 30만원 안팎", r:"소일거리가 있으면 넣어요" })[S.job])}
+   ${dfld("rentD", "월세 수입 (세전)", `세금·관리비·공실 ${S.rentCut}% 빼고 계산`)}
    ${dfld("invD", "다른 투자소득 (세후)", "채권·펀드·리츠·지분 배당 등")}
    ${S.kids > 0 ? dfld("kidD", "자녀가 주는 용돈", "명절에 받는 건 빼고") : ""}
    <div class="row it" style="border-top:2px solid var(--ink)"><b>${PHN[dec]} 한 달 평균 들어오는 돈</b><b>${m1(decRows().reduce((t, r) => t + r.totI, 0) / (decRows().length || 1))}만</b></div></div>
