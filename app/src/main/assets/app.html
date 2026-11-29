@@ -158,7 +158,7 @@ const normAge = birth => birth <= 1952 ? 60 : birth <= 1956 ? 61 : birth <= 1960
 const DEF = () => ({ v:1, done:false, job:"r", ill:{}, pen:"np", par:"n", kdep:"i", car:"y", dogs:0, cats:0, carCC:2000, carAge:5, carTo:80, taxi:10, stown:false, stownAt:80, stownFee:250, reg:"m", style:"n", inv:"d", loanY:"n", loanPay:0, loanTo:70, kallow:"n", kgive:{ wed:1 }, rentCut:20, fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
   np:100, npAt:null, np2:50, np2At:null, basic:false, pot:10000, potIRP:5000, potAt:60, potYrs:20, potR:3,
   cash:15000, cashR:3, homeV:50000, estV:0, stock:10000, stockG:3, divY:3, rent:0, workD:[0,0,0], rentD:[0,0,0], invD:[0,0,0], kidD:[0,0,0], monP:{1:{},2:{}}, irrP:{1:{},2:{}}, hp:0, hpAt:60,
-  mon:{}, irr:{}, addM:{}, addI:{}, ph:{ life:[100,95,90], house:[100,100,100], health:[100,140,200], help:[100,200,400], leis:[100,60,25], fam:[100,80,60] }, careT:"v", care:50, careAt:80, careN:1, ev:null });
+  mon:{}, irr:{}, addM:{}, addI:{}, ph:{ life:[100,95,90], house:[100,100,100], health:[100,140,200], help:[100,200,400], leis:[100,60,25], fam:[100,80,60] }, widow:"n", widowAt:85, careT:"v", care:50, careAt:80, careN:1, ev:null });
 let S = DEF();
 try { const v = JSON.parse(localStorage.getItem("silver.v1") || "null"); if (v && v.ph) S = Object.assign(DEF(), v); } catch(e) {}
 const save = () => { try { localStorage.setItem("silver.v1", JSON.stringify(S)); } catch(e) {} };
@@ -215,6 +215,8 @@ function sim(extra){
   const T = taxes(), monSP = [0,1,2].map(p => secTotP("m", p)), irrSP = [0,1,2].map(p => secTotP("i", p)), monS = monSP[0], irrS = irrSP[0];
   const grpP = [0,1,2].map(p => { const G = {}; for (const g in GRP) G[g] = 0; MON.forEach((d, a) => G[d[1]] += monSP[p][a]); IRR.forEach((d, a) => G[d[1]] += irrSP[p][a] / 12); G.health += illSum() * ratio("health", p); G.house += (T.home + T.jong + T.est) / 12; G.life += T.car / 12; return G; });
   const grpM = grpP[0];
+  const solo = {}; { const keep = [S.fam, S.mon, S.irr, S.monP, S.irrP]; const gd = fam => { S.fam = fam; S.mon = {}; S.irr = {}; S.monP = {1:{},2:{}}; S.irrP = {1:{},2:{}}; const m = secTotP("m", 0), i = secTotP("i", 0), G = {}; for (const g in GRP) G[g] = 0; MON.forEach((d, a) => G[d[1]] += m[a]); IRR.forEach((d, a) => G[d[1]] += i[a] / 12); return G; };
+    const gs = gd("s"), gc = gd("c"); [S.fam, S.mon, S.irr, S.monP, S.irrP] = keep; for (const g in GRP) solo[g] = gc[g] > 0 ? gs[g] / gc[g] : 1; }
   const carMP = [0,1,2].map(p => { let v = T.car / 12; MON.forEach(([, g, items], a) => items.forEach((it, c) => { if (it[4] === "c" && vis(it)) v += itemVal("m", a, c, it, g, p); })); IRR.forEach(([, g, items], a) => items.forEach((it, c) => { if (it[4] === "c" && vis(it)) v += itemVal("i", a, c, it, g, p) / 12; })); return v; });
   const P = Math.max(10, Math.min(30, +S.years || 30)), inf = (+S.infl || 0) / 100, cpl = S.fam === "c";
   let cash = +S.cash || 0, stock = +S.stock || 0, pot = (+S.pot || 0) + (+S.potIRP || 0), pmt = 0, potLeft = 0, gone = null, short = 0;
@@ -223,8 +225,10 @@ function sim(extra){
     const y = Math.floor(m / 12), age = +S.age + y, age2 = +S.age2 + y, f = (1 + inf) ** (m / 12), ph = phOf(age);
     const inc = { np:0, np2:0, basic:0, pot:0, div:0, inv:0, rent:0, kid:0, work:0, hp:0 };
     if (S.pen !== "no" && age >= S.npAt) inc.np = S.np * (S.pen === "gov" ? 1 : npAdj(S.npAt, b1)) * f;
+    const alone = cpl && S.widow === "y" && age >= S.widowAt;
     if (cpl && age2 >= S.np2At) inc.np2 = S.np2 * npAdj(S.np2At, b2) * f;
-    if (S.basic && S.pen !== "gov"){ const n = (age >= 65 ? 1 : 0) + (cpl && age2 >= 65 ? 1 : 0); inc.basic = (cpl ? 27.98 : 34.97) * n * f; }
+    if (alone){ const sp2 = S.np2 * npAdj(S.np2At, b2) * .6 * f; inc.np2 = Math.max(.3 * sp2, sp2 - inc.np); }
+    if (S.basic && S.pen !== "gov"){ const n = (age >= 65 ? 1 : 0) + (cpl && !alone && age2 >= 65 ? 1 : 0); inc.basic = (cpl && !alone ? 27.98 : 34.97) * n * f; }
     pot *= 1 + S.potR / 1200;
     if (m === Math.max(0, (S.potAt - S.age) * 12)){ const r = S.potR / 1200, n = S.potYrs * 12; pmt = r ? pot * r / (1 - (1 + r) ** -n) : pot / n; potLeft = n; }
     if (potLeft > 0 && pot > 0){ const w = Math.min(pot, pmt); pot -= w; potLeft--; inc.pot = w * (1 - (age >= 80 ? .033 : age >= 70 ? .044 : .055)); }
@@ -235,15 +239,15 @@ function sim(extra){
     inc.work = (+S.workD[ph] || 0) * f;
     if (age >= S.hpAt) inc.hp = +S.hp || 0;
     let sp = 0; const gsp = {};
-    for (const g in GRP){ let v = grpP[ph][g]; if (g === "life" && S.car === "y" && age >= S.carTo) v += (+S.taxi || 0) - carMP[ph]; if (g === "house" && S.stown && age >= S.stownAt) v *= .3; gsp[g] = v * f; sp += gsp[g]; }
-    if (S.stown && age >= S.stownAt){ const st = (+S.stownFee || 0) * (S.fam === "c" ? 1.6 : 1) * f; gsp.house += st; sp += st; }
-    const care = age >= S.careAt ? (+S.care || 0) * (S.fam === "c" ? +S.careN || 1 : 1) * f : 0, loan = age < S.loanTo ? +S.loanPay || 0 : 0; sp += care + loan + extra * f;
+    for (const g in GRP){ let v = grpP[ph][g] * (alone && g !== "house" ? solo[g] : 1); if (g === "life" && S.car === "y" && age >= S.carTo) v += (+S.taxi || 0) - carMP[ph]; if (g === "house" && S.stown && age >= S.stownAt) v *= .3; gsp[g] = v * f; sp += gsp[g]; }
+    if (S.stown && age >= S.stownAt){ const st = (+S.stownFee || 0) * (cpl && !alone ? 1.6 : 1) * f; gsp.house += st; sp += st; }
+    const care = age >= S.careAt ? (+S.care || 0) * (cpl && !alone ? +S.careN || 1 : 1) * f : 0, loan = age < S.loanTo ? +S.loanPay || 0 : 0; sp += care + loan + extra * f;
     let evv = 0; if (m % 12 === 0) for (const e of S.ev) if (+e.age === age) evv += (+e.v || 0) * f;
     const totI = Object.values(inc).reduce((a, b) => a + b, 0);
     let net = totI - sp - evv;
     cash *= 1 + S.cashR / 1200;
     if (net >= 0) cash += net; else { let need = -net; const c = Math.min(cash, need); cash -= c; need -= c; const s = Math.min(stock, need); stock -= s; need -= s; if (need > 0 && pot > 0){ const p = Math.min(pot, need); pot -= p; need -= p; } if (need > 0){ short += need / f; if (gone == null) gone = age; } }
-    if (m % 12 === 0) rows.push({ age, f, loan:loan / f, inc:Object.fromEntries(Object.entries(inc).map(([k, v]) => [k, v / f])), totI:totI / f, sp:(sp) / f, gsp:Object.fromEntries(Object.entries(gsp).map(([k, v]) => [k, v / f])), care:care / f, ev:evv / f, assets:0 });
+    if (m % 12 === 0) rows.push({ age, f, alone, loan:loan / f, inc:Object.fromEntries(Object.entries(inc).map(([k, v]) => [k, v / f])), totI:totI / f, sp:(sp) / f, gsp:Object.fromEntries(Object.entries(gsp).map(([k, v]) => [k, v / f])), care:care / f, ev:evv / f, assets:0 });
     if (m % 12 === 11) rows[rows.length - 1].assets = (cash + stock + pot) / f;
   }
   return { monS, irrS, monSP, irrSP, grpP, grpM, rows, gone, short, end:rows[rows.length - 1].assets, P, ill:illSum(), tax:taxes(), mon:monS.reduce((a, b) => a + b, 0) + illSum(), irr:irrS.reduce((a, b) => a + b, 0), monP:monSP.map((x, p) => x.reduce((a, b) => a + b, 0) + illSum() * ratio("health", p)), irrP:irrSP.map(x => x.reduce((a, b) => a + b, 0)) };
@@ -392,7 +396,7 @@ function pYr(){
    <input type="range" min="10" max="30" step="5" value="${R.P}" id="yrR" aria-label="계획 기간" style="width:100%;accent-color:var(--mark);margin:10px 0 2px"><div class="row s"><span>10년</span><span>20년</span><span>30년</span></div></div>
   <table><thead><tr><th>나이</th><th>들어옴</th><th>나감</th><th>한 달 차이</th><th>남은 자산</th></tr></thead><tbody>${R.rows.map(r => { const ph = phOf(r.age), d = r.totI - r.sp; let h = "";
     if (ph !== lastPh){ h += `<tr class="ph"><td colspan="5">${PHN[ph]} · ${PHA[ph]}</td></tr>`; lastPh = ph; }
-    return h + `<tr><td>${r.age}세${r.ev ? " ●" : ""}</td><td>${m1(r.totI)}만</td><td>${m1(r.sp)}만</td><td class="${d >= 0 ? "gain" : "loss"}">${sg(d)}만</td><td class="${r.assets <= 0 ? "loss" : ""}">${won(r.assets)}</td></tr>`; }).join("")}</tbody></table>
+    return h + `<tr><td>${r.age}세${r.ev ? " ●" : ""}${r.alone && !(R.rows.find(x => x.alone) !== r) ? " 혼자" : ""}</td><td>${m1(r.totI)}만</td><td>${m1(r.sp)}만</td><td class="${d >= 0 ? "gain" : "loss"}">${sg(d)}만</td><td class="${r.assets <= 0 ? "loss" : ""}">${won(r.assets)}</td></tr>`; }).join("")}</tbody></table>
   <p class="s" style="margin-top:12px">● 큰돈 드는 해 · 물가 ${S.infl}%로 계산하고 오늘 돈 가치로 바꿔 보여 줘요. 국민연금·기초연금은 물가만큼 오르고, 주택연금(정액형)은 그대로라 실제 가치가 줄어요. 수익률이 바뀌거나 제도가 바뀌면 결과도 달라지니 참고용으로 봐 주세요.</p>`;
   $("yrR").oninput = e => { S.years = +e.target.value; recalc(); };
 }
@@ -412,7 +416,7 @@ function infoHtml(){
   <div class="k">건강 상태 · 있는 병을 모두 골라요 ${S.fam === "c" ? "(한 번 = 한 사람, 두 번 = 둘 다)" : ""}</div>
   <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px"><button data-ill="none" class="ghost" style="border-radius:999px;${!Object.values(S.ill).some(Boolean) ? "background:var(--main);border-color:var(--main);font-weight:700" : ""}">건강해요</button>${ILL.map(([k, n]) => `<button data-ill="${k}" class="ghost" style="border-radius:999px;${S.ill[k] ? "background:var(--main);border-color:var(--main);font-weight:700" : ""}">${n}${S.ill[k] === 2 ? " ×2" : ""}</button>`).join("")}</div>
   ${fld("age", "내 나이 (만)", "세")}`
-  + sect("가족") + L("가구", segH("fam", [["s","싱글"],["c","부부"]])) + (S.fam === "c" ? fld("age2", "배우자 나이 (만)", "세") : "")
+  + sect("가족") + L("가구", segH("fam", [["s","싱글"],["c","부부"]])) + (S.fam === "c" ? fld("age2", "배우자 나이 (만)", "세") + L("혼자 되는 때", grid("widow", [["n","끝까지 함께",""],["y","나이 정해 보기","배우자가 먼저 떠나면"]])) + (S.widow === "y" ? fld("widowAt", "혼자 되는 내 나이", "세", "그때부터 생활비는 싱글 기준, 배우자 연금은 유족연금으로") : "") : "")
   + L("자녀 수", segH("kids", [[0,"없음"],[1,"1명"],[2,"2명"],[3,"3명+"]]))
   + (S.kids > 0 ? L("자녀는", grid("kdep", [["i","모두 독립","생활비 안 보태요"],["d","아직 지원 중","학비·생활비"]]))
      + L("자녀에게 용돈을", grid("kallow", [["y","받아요","매달"],["n","안 받아요",""]]))
