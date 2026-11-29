@@ -140,9 +140,9 @@ const SRC = { np:["국민연금 (나)","--i1"], np2:["국민연금 (배우자)",
 const PHN = ["활동기", "완만기", "돌봄기"], PHA = ["~69세", "70~79세", "80세~"];
 const Y0 = 2026;
 const normAge = birth => birth <= 1952 ? 60 : birth <= 1956 ? 61 : birth <= 1960 ? 62 : birth <= 1964 ? 63 : birth <= 1968 ? 64 : 65;
-const DEF = () => ({ v:1, done:false, fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
+const DEF = () => ({ v:1, done:false, job:"r", fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
   np:100, npAt:null, np2:50, np2At:null, basic:false, pot:10000, potIRP:5000, potAt:60, potYrs:20, potR:3,
-  cash:15000, cashR:3, stock:10000, stockG:3, divY:3, rent:0, work:100, workTo:65, hp:0, hpAt:60,
+  cash:15000, cashR:3, stock:10000, stockG:3, divY:3, rent:0, work:0, workTo:65, hp:0, hpAt:60,
   mon:{}, irr:{}, addM:{}, addI:{}, ph:{ life:[100,95,90], house:[100,100,100], health:[100,140,200], leis:[100,60,25], fam:[100,80,60] }, care:100, careAt:80, ev:null });
 let S = DEF();
 try { const v = JSON.parse(localStorage.getItem("silver.v1") || "null"); if (v && v.ph) S = Object.assign(DEF(), v); } catch(e) {}
@@ -154,6 +154,9 @@ const vis = it => (it[4] !== "r" || S.house === "r") && (it[4] !== "k" || S.kids
 const amt = (box, key, it) => box[key] != null ? +box[key] || 0 : (S.fam === "c" ? it[2] : it[1]);
 const mult = it => it[4] === "k" ? S.kids : 1;
 function mkEv(){ const ev = []; for (let i = 0; i < S.kids; i++) ev.push({ n:`자녀 결혼 지원 (${["첫째","둘째","셋째","넷째"][i] || (i + 1) + "째"})`, age:+S.age + 3 + i * 3, v:3000 }); ev.push({ n:"차 바꾸기", age:+S.age + 8, v:2500 }); return ev; }
+const JOBS = [["w","현업","아직 회사·사업"],["n","재취업","다시 일해요"],["o","노인일자리","시니어 일자리"],["r","은퇴","일 안 해요"]];
+const JOBP = { w:{ work:300, workTo:65 }, n:{ work:200, workTo:68 }, o:{ work:30, workTo:80 }, r:{ work:0, workTo:65 } };
+const jobName = () => (JOBS.find(j => j[0] === S.job) || JOBS[3])[1];
 if (!S.ev) S.ev = mkEv();
 if (S.npAt == null) S.npAt = normAge(Y0 - S.age);
 if (S.np2At == null) S.np2At = normAge(Y0 - S.age2);
@@ -227,7 +230,7 @@ function home(){
   const r0 = R.rows[0], end = +S.age + R.P, ok = R.gone == null, at65 = R.rows.find(r => r.age === 65) || r0;
   const gap0 = r0.totI - r0.sp;
   $("p-home").innerHTML = `<div style="margin:0 -18px;padding:24px 18px 18px;background:var(--top)"><div class="row" style="align-items:flex-start"><div>
-   <div class="k">${S.age}세 · ${S.fam === "c" ? "부부" : "싱글"} · 자녀 ${S.kids}명 · ${S.house === "o" ? "내 집" : "전월세"}</div>
+   <div class="k">${S.age}세 · ${jobName()} · ${S.fam === "c" ? "부부" : "싱글"} · 자녀 ${S.kids}명 · ${S.house === "o" ? "내 집" : "전월세"}</div>
    <div class="k" style="margin-top:10px">${ok ? `${end}세까지 ${R.P}년 동안` : "지금 계획대로라면"}</div>
    <div class="big2" style="color:${ok ? "var(--acc)" : "var(--dn)"}">${ok ? "돈이 버텨요" : R.gone + "세에 바닥나요"}</div>
    <div class="s" style="margin-top:4px">${ok ? `${end}세에 남는 자산 <b class="gain">${won(R.end)}</b>` : `모자라는 돈 모두 <b class="loss">${won(R.short)}</b>`} · 모두 오늘 돈 가치</div></div>
@@ -262,7 +265,8 @@ function pIn(){
     `<div class="row it"><b>한 달 배당금 (세후)</b><b class="gain">${m1(div0)}만</b></div>`)}
   ${acc("예금·현금", "모자라는 달은 여기서 먼저 꺼내 쓰고, 그다음 주식을 팔아요", fld("cash", "예금·현금", "만원") + fld("cashR", "이자", "%/년"))}
   ${acc("부동산 월세", "임대소득도 건강보험료와 피부양자 자격에 들어가요", fld("rent", "한 달 월세 수입", "만원"))}
-  ${acc("일해서 버는 돈", "재취업, 소일거리, 시니어 일자리 · 2026년 6월부터 국민연금 감액 기준이 월 519만원으로 올랐어요", fld("work", "한 달 수입", "만원") + fld("workTo", "몇 살까지", "세"))}
+  ${acc("일해서 버는 돈", "2026년 6월부터 국민연금 감액 기준이 월 519만원으로 올랐어요 · 노인일자리 공익활동형은 월 30만원 안팎",
+    `<div class="seg" style="margin:10px 0 0">${JOBS.map(([v, t]) => `<button data-set="job" data-v="${v}" class="${S.job === v ? "on" : ""}" style="font-size:15px">${t}</button>`).join("")}</div>` + fld("work", "한 달 수입", "만원") + fld("workTo", "몇 살까지", "세"))}
   ${acc("주택연금", "55세부터 · 집에 살면서 집을 담보로 평생 받아요 (정액형은 금액이 그대로)", fld("hp", "한 달 받는 돈", "만원", "한국주택금융공사에서 예상액 조회") + fld("hpAt", "받기 시작 나이", "세"))}
   <p class="s">${r0.age}세 기준 한 달 들어오는 돈 ${m1(r0.totI)}만원 (오늘 가치)</p>`;
 }
@@ -318,7 +322,8 @@ $("sheetBack").onclick = closeSheet;
 $("sheet").onclick = e => { if (e.target.id === "sheet") closeSheet(); };
 const segH = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-set="${k}" data-v="${v}" class="${String(S[k]) === String(v) ? "on" : ""}">${t}</button>`).join("")}</div>`;
 function infoHtml(){
-  return `<div class="k" style="margin-top:8px">가구</div>${segH("fam", [["s","싱글"],["c","부부"]])}
+  return `<div class="k" style="margin-top:8px">지금 일은</div><div class="seg" style="grid-auto-flow:row;grid-template-columns:1fr 1fr;border-radius:18px">${JOBS.map(([v, t, d]) => `<button data-set="job" data-v="${v}" class="${S.job === v ? "on" : ""}" style="border-radius:14px;min-height:58px;line-height:1.25">${t}<br><span style="font-size:13px;font-weight:400">${d}</span></button>`).join("")}</div>
+  <div class="k">가구</div>${segH("fam", [["s","싱글"],["c","부부"]])}
   <div class="k">자녀 수</div>${segH("kids", [[0,"없음"],[1,"1명"],[2,"2명"],[3,"3명+"]])}
   <div class="k">사는 집</div>${segH("house", [["o","내 집"],["r","전월세"]])}
   ${fld("age", "내 나이 (만)", "세")}${S.fam === "c" ? fld("age2", "배우자 나이 (만)", "세") : ""}`;
@@ -350,6 +355,7 @@ document.addEventListener("click", e => {
   else if (d.ax){ const box = d.ax === "m" ? S.addM : S.addI; box[d.a].splice(+d.j, 1); recalc(); openSec(+d.a); }
   else if (d.set){ let v = d.v;
     if (d.set === "basic") S.basic = v === "1";
+    else if (d.set === "job"){ S.job = v; Object.assign(S, JOBP[v]); }
     else if (d.set === "kids"){ S.kids = +v; S.ev = S.ev.filter(x => !/^자녀 결혼 지원/.test(x.n)).concat(mkEv().filter(x => /^자녀 결혼 지원/.test(x.n))); }
     else { S[d.set] = v; if (d.set === "fam" || d.set === "house"){ S.mon = {}; S.irr = {}; } }
     recalc(); if ($("onb").classList.contains("on")) onb(); else if (sheetCtx) sheetCtx(); }
