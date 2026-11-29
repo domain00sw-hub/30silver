@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>실버 계획 · 55세부터 쓰는 돈</title>
+<title>실버 계획 · 60세부터 쓰는 돈</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -140,9 +140,9 @@ const SRC = { np:["국민연금 (나)","--i1"], np2:["국민연금 (배우자)",
 const PHN = ["활동기", "완만기", "돌봄기"], PHA = ["~69세", "70~79세", "80세~"];
 const Y0 = 2026;
 const normAge = birth => birth <= 1952 ? 60 : birth <= 1956 ? 61 : birth <= 1960 ? 62 : birth <= 1964 ? 63 : birth <= 1968 ? 64 : 65;
-const DEF = () => ({ v:1, done:false, fam:"s", kids:2, house:"o", age:55, age2:53, years:30, infl:2.5,
+const DEF = () => ({ v:1, done:false, fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
   np:100, npAt:null, np2:50, np2At:null, basic:false, pot:10000, potIRP:5000, potAt:60, potYrs:20, potR:3,
-  cash:10000, cashR:3, stock:10000, stockG:3, divY:3, rent:0, work:250, workTo:60, hp:0, hpAt:60,
+  cash:15000, cashR:3, stock:10000, stockG:3, divY:3, rent:0, work:100, workTo:65, hp:0, hpAt:60,
   mon:{}, irr:{}, addM:{}, addI:{}, ph:{ life:[100,95,90], house:[100,100,100], health:[100,140,200], leis:[100,60,25], fam:[100,80,60] }, care:100, careAt:80, ev:null });
 let S = DEF();
 try { const v = JSON.parse(localStorage.getItem("silver.v1") || "null"); if (v && v.ph) S = Object.assign(DEF(), v); } catch(e) {}
@@ -330,7 +330,7 @@ function openSettings(){
   $("resetP").onclick = () => { S.mon = {}; S.irr = {}; S.addM = {}; S.addI = {}; S.ev = mkEv(); S.ph = DEF().ph; recalc(); openSettings(); };
 }
 function onb(){
-  $("onbIn").innerHTML = `<div style="background:var(--top);padding:48px 22px 22px"><div class="k">처음 시작 · 나에 대해 알려 주세요</div><h1 style="font-size:34px;margin-top:6px">55세부터<br>쓰는 돈 계획</h1><p class="k" style="margin:8px 0 0">연금·자산으로 몇 살까지 넉넉히 쓸 수 있는지 그려 봐요</p></div>
+  $("onbIn").innerHTML = `<div style="background:var(--top);padding:48px 22px 22px"><div class="k">처음 시작 · 나에 대해 알려 주세요</div><h1 style="font-size:34px;margin-top:6px">60세부터<br>쓰는 돈 계획</h1><p class="k" style="margin:8px 0 0">연금·자산으로 몇 살까지 넉넉히 쓸 수 있는지 그려 봐요</p></div>
    <div style="padding:14px 22px 30px">${infoHtml()}<p class="s">입력한 내용은 이 기기 안에만 저장돼요. 홈의 설정에서 언제든 고칠 수 있어요.</p><button class="btn" id="go">예시 금액으로 시작하기</button></div>`;
   $("onb").classList.add("on");
   $("go").onclick = () => { S.done = true; save(); $("onb").classList.remove("on"); recalc(); };
