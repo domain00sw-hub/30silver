@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 나무 한 그루: 오래 버티는 자산 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M54,30 C66,30 74,39 74,49 C74,58 66,64 54,64 C42,64 34,58 34,49 C34,39 42,30 54,30 Z" />
+    <path android:fillColor="#2F7A55" android:pathData="M51,58h6v18h-6z" />
+    <path android:fillColor="#2F7A55" android:pathData="M40,76h28v4h-28z" />
+</vector>

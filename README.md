@@ -20,3 +20,7 @@
 - 2026년 기준: 기초연금 월 최대 34만 9,700원(부부 각 20% 감액), 국민연금 조기 연 6% 감액 · 연기 연 7.2% 증액
 
 `web/index.html` — 웹 시안 (승인 후 안드로이드 앱으로 빌드)
+
+## 앱 빌드
+- `python3 tools/assemble.py` → `web/index.html`을 `app/src/main/assets/app.html`로 (웹폰트 빼고 오프라인용)
+- `main`에 푸시하면 GitHub Actions가 APK를 만들어 릴리스(`30silver.apk`)로 올려요
