@@ -154,12 +154,12 @@ const IRR = [
   ]],
 ];
 const SRC = { np:["국민연금 (나)","--i1"], np2:["국민연금 (배우자)","--i2"], basic:["기초연금","--i3"], pot:["퇴직연금·연금저축","--i4"], div:["주식 배당금","--i5"], inv:["다른 투자소득","--i6"], kid:["자녀가 주는 용돈","--i8"], rent:["월세 수입","--i6"], work:["일해서 버는 돈","--i7"], hp:["주택연금","--i3"] };
-const PHN = ["활동기", "완만기", "돌봄기"], PHA = ["~69세", "70~79세", "80세~"];
+const PHN = ["60대", "70대", "80대+"], PHA = ["활동기", "완만기", "돌봄기"];
 const Y0 = 2026;
 const normAge = birth => birth <= 1952 ? 60 : birth <= 1956 ? 61 : birth <= 1960 ? 62 : birth <= 1964 ? 63 : birth <= 1968 ? 64 : 65;
-const DEF = () => ({ v:1, done:false, job:"r", ill:{}, pen:"np", par:"n", kdep:"i", car:"y", dogs:0, cats:0, carCC:2000, carAge:5, carTo:80, taxi:10, stown:false, stownAt:80, stownFee:250, reg:"m", style:"n", inv:"d", invInc:0, invTo:90, loanY:"n", loanPay:0, loanTo:70, kidAllow:0, kallow:"n", kgive:{ wed:1 }, rentCut:20, fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
+const DEF = () => ({ v:1, done:false, job:"r", ill:{}, pen:"np", par:"n", kdep:"i", car:"y", dogs:0, cats:0, carCC:2000, carAge:5, carTo:80, taxi:10, stown:false, stownAt:80, stownFee:250, reg:"m", style:"n", inv:"d", loanY:"n", loanPay:0, loanTo:70, kallow:"n", kgive:{ wed:1 }, rentCut:20, fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
   np:100, npAt:null, np2:50, np2At:null, basic:false, pot:10000, potIRP:5000, potAt:60, potYrs:20, potR:3,
-  cash:15000, cashR:3, homeV:50000, estV:0, stock:10000, stockG:3, divY:3, rent:0, work:0, workTo:65, hp:0, hpAt:60,
+  cash:15000, cashR:3, homeV:50000, estV:0, stock:10000, stockG:3, divY:3, rent:0, workD:[0,0,0], rentD:[0,0,0], invD:[0,0,0], kidD:[0,0,0], monP:{1:{},2:{}}, irrP:{1:{},2:{}}, hp:0, hpAt:60,
   mon:{}, irr:{}, addM:{}, addI:{}, ph:{ life:[100,95,90], house:[100,100,100], health:[100,140,200], help:[100,200,400], leis:[100,60,25], fam:[100,80,60] }, careT:"v", care:50, careAt:80, careN:1, ev:null });
 let S = DEF();
 try { const v = JSON.parse(localStorage.getItem("silver.v1") || "null"); if (v && v.ph) S = Object.assign(DEF(), v); } catch(e) {}
@@ -178,13 +178,13 @@ const ORD = i => ["첫째","둘째","셋째","넷째"][i] || (i + 1) + "째";
 function kidEv(){ const ev = []; for (const [k, n, v, d] of KG) if (S.kgive && S.kgive[k]) for (let i = 0; i < S.kids; i++) ev.push({ n:`자녀 ${n} (${ORD(i)})`, age:+S.age + d + i * 3, v, kid:1 }); return ev; }
 function mkEv(){ const ev = kidEv(); ev.push({ n:"은퇴 기념 여행·집 단장", age:+S.age + 1, v:1000 }); if (S.car === "y") ev.push({ n:"차 바꾸기", age:+S.age + 8, v:2500 }); return ev; }
 const JOBS = [["w","현업","아직 회사·사업"],["n","재취업","다시 일해요"],["o","노인일자리","시니어 일자리"],["r","은퇴","일 안 해요"]];
-const JOBP = { w:{ work:300, workTo:65 }, n:{ work:200, workTo:68 }, o:{ work:30, workTo:80 }, r:{ work:0, workTo:65 } };
+const JOBP = { w:{ workD:[250,0,0] }, n:{ workD:[200,50,0] }, o:{ workD:[30,30,0] }, r:{ workD:[0,0,0] } };
 const ILL = [["bp","고혈압",3,"동네 의원 '만성질환 관리제'에 등록하면 진료비 본인부담이 줄어요."],["dm","당뇨",6,"혈당측정지 같은 당뇨 소모품은 건강보험 지원을 신청해요."],["lp","고지혈증",3,"검사·약을 한 병원에서 같이 하면 진료비가 덜 들어요."],["eye","눈 (백내장·녹내장·황반변성)",5,"백내장 수술은 건강보험이 되지만 다초점 렌즈는 비싸요. 습성 황반변성은 산정특례 등록이 돼요."],["jt","관절·허리",5,"도수·물리치료는 실손 보장 범위를 먼저 확인해요."],["big","암·심장 등 치료 중",20,"중증질환 '산정특례'에 등록하면 본인부담이 5~10%로 줄어요."]];
 const illSum = () => ILL.reduce((t, i) => t + (S.ill[i[0]] ? i[2] * (S.fam === "c" && S.ill[i[0]] === 2 ? 2 : 1) : 0), 0);
 const PRE = {
   pen:{ np:{ np:100 }, gov:{ np:250 }, no:{ np:0 } },
-  house:{ o:{ homeV:50000, estV:0, rent:0 }, b:{ homeV:50000, estV:50000, rent:150 }, r:{ homeV:30000, estV:0, rent:0 } },
-  inv:{ no:{ stock:0, invInc:0 }, d:{ stock:10000, invInc:0 }, m:{ stock:10000, invInc:30 } },
+  house:{ o:{ homeV:50000, estV:0, rentD:[0,0,0] }, b:{ homeV:50000, estV:50000, rentD:[150,150,150] }, r:{ homeV:30000, estV:0, rentD:[0,0,0] } },
+  inv:{ no:{ stock:0, invD:[0,0,0] }, d:{ stock:10000, invD:[0,0,0] }, m:{ stock:10000, invD:[30,30,30] } },
   loan:{ n:{ loanPay:0 }, y:{ loanPay:80 } } };
 // 세금 (만원/년, 오늘 가치) · 대략 계산
 function bandTax(base, br){ let t = 0, prev = 0; for (const [cap, r] of br){ if (base <= prev) break; t += (Math.min(base, cap) - prev) * r; prev = cap; } return t; }
@@ -207,14 +207,17 @@ if (S.np2At == null) S.np2At = normAge(Y0 - S.age2);
 // ---------- 계산 ----------
 function secTot(data, box, add){ return data.map(([, g, items], a) => items.reduce((t, it, c) => t + (vis(it) ? amt(box, `${a}-${c}`, it, g) * mult(it) : 0), 0) + (add[a] || []).reduce((t, x) => t + (+x.v || 0), 0)); }
 const phOf = age => age >= 80 ? 2 : age >= 70 ? 1 : 0;
+const ratio = (g, p) => p ? (S.ph[g][p] || 0) / 100 : 1;
+function itemVal(kind, a, c, it, g, p){ const box = kind === "m" ? S.mon : S.irr, k = `${a}-${c}`, base = amt(box, k, it, g); if (!p) return base; const ov = ((kind === "m" ? S.monP : S.irrP)[p] || {})[k]; return ov != null ? +ov || 0 : Math.round(base * ratio(g, p) * 10) / 10; }
+const isOv = (kind, a, c, p) => p > 0 && ((kind === "m" ? S.monP : S.irrP)[p] || {})[`${a}-${c}`] != null;
+function secTotP(kind, p){ const data = kind === "m" ? MON : IRR, add = kind === "m" ? S.addM : S.addI; return data.map(([, g, items], a) => items.reduce((t, it, c) => t + (vis(it) ? itemVal(kind, a, c, it, g, p) * mult(it) : 0), 0) + (add[a] || []).reduce((t, x) => t + (+x.v || 0), 0) * ratio(g, p)); }
 const npAdj = (at, birth) => { const n = normAge(birth), d = Math.max(-5, Math.min(5, at - n)); return d < 0 ? 1 + d * .06 : 1 + d * .072; };
 function sim(extra){
   extra = extra || 0;
-  const monS = secTot(MON, S.mon, S.addM), irrS = secTot(IRR, S.irr, S.addI);
-  const grpM = {}; for (const g in GRP) grpM[g] = 0;
-  let carM = 0; MON.forEach(([, g, items], a) => items.forEach((it, c) => { if (it[4] === "c" && vis(it)) carM += amt(S.mon, `${a}-${c}`, it, g); }));
-  IRR.forEach(([, g, items], a) => items.forEach((it, c) => { if (it[4] === "c" && vis(it)) carM += amt(S.irr, `${a}-${c}`, it, g) / 12; })); carM += taxes().car / 12;
-  MON.forEach((d, a) => grpM[d[1]] += monS[a]); grpM.health += illSum(); { const T = taxes(); grpM.house += (T.home + T.jong + T.est) / 12; grpM.life += T.car / 12; } IRR.forEach((d, a) => grpM[d[1]] += irrS[a] / 12);
+  const T = taxes(), monSP = [0,1,2].map(p => secTotP("m", p)), irrSP = [0,1,2].map(p => secTotP("i", p)), monS = monSP[0], irrS = irrSP[0];
+  const grpP = [0,1,2].map(p => { const G = {}; for (const g in GRP) G[g] = 0; MON.forEach((d, a) => G[d[1]] += monSP[p][a]); IRR.forEach((d, a) => G[d[1]] += irrSP[p][a] / 12); G.health += illSum() * ratio("health", p); G.house += (T.home + T.jong + T.est) / 12; G.life += T.car / 12; return G; });
+  const grpM = grpP[0];
+  const carMP = [0,1,2].map(p => { let v = T.car / 12; MON.forEach(([, g, items], a) => items.forEach((it, c) => { if (it[4] === "c" && vis(it)) v += itemVal("m", a, c, it, g, p); })); IRR.forEach(([, g, items], a) => items.forEach((it, c) => { if (it[4] === "c" && vis(it)) v += itemVal("i", a, c, it, g, p) / 12; })); return v; });
   const P = Math.max(10, Math.min(30, +S.years || 30)), inf = (+S.infl || 0) / 100, cpl = S.fam === "c";
   let cash = +S.cash || 0, stock = +S.stock || 0, pot = (+S.pot || 0) + (+S.potIRP || 0), pmt = 0, potLeft = 0, gone = null, short = 0;
   const rows = [], b1 = Y0 - S.age, b2 = Y0 - S.age2;
@@ -228,13 +231,13 @@ function sim(extra){
     if (m === Math.max(0, (S.potAt - S.age) * 12)){ const r = S.potR / 1200, n = S.potYrs * 12; pmt = r ? pot * r / (1 - (1 + r) ** -n) : pot / n; potLeft = n; }
     if (potLeft > 0 && pot > 0){ const w = Math.min(pot, pmt); pot -= w; potLeft--; inc.pot = w * (1 - (age >= 80 ? .033 : age >= 70 ? .044 : .055)); }
     stock *= 1 + S.stockG / 1200; inc.div = stock * S.divY / 1200 * (1 - .154);
-    inc.rent = (+S.rent || 0) * (1 - (+S.rentCut || 0) / 100) * f;
-    if (age < S.invTo) inc.inv = (+S.invInc || 0) * f;
-    inc.kid = S.kids > 0 ? (+S.kidAllow || 0) * f : 0;
-    if (age < S.workTo) inc.work = (+S.work || 0) * f;
+    inc.rent = (+S.rentD[ph] || 0) * (1 - (+S.rentCut || 0) / 100) * f;
+    inc.inv = (+S.invD[ph] || 0) * f;
+    inc.kid = S.kids > 0 ? (+S.kidD[ph] || 0) * f : 0;
+    inc.work = (+S.workD[ph] || 0) * f;
     if (age >= S.hpAt) inc.hp = +S.hp || 0;
     let sp = 0; const gsp = {};
-    for (const g in GRP){ let v = grpM[g]; if (g === "life" && S.car === "y" && age >= S.carTo) v += (+S.taxi || 0) - carM; if (g === "house" && S.stown && age >= S.stownAt) v *= .3; gsp[g] = v * (S.ph[g][ph] / 100) * f; sp += gsp[g]; }
+    for (const g in GRP){ let v = grpP[ph][g]; if (g === "life" && S.car === "y" && age >= S.carTo) v += (+S.taxi || 0) - carMP[ph]; if (g === "house" && S.stown && age >= S.stownAt) v *= .3; gsp[g] = v * f; sp += gsp[g]; }
     if (S.stown && age >= S.stownAt){ const st = (+S.stownFee || 0) * (S.fam === "c" ? 1.6 : 1) * f; gsp.house += st; sp += st; }
     const care = age >= S.careAt ? (+S.care || 0) * (S.fam === "c" ? +S.careN || 1 : 1) * f : 0, loan = age < S.loanTo ? +S.loanPay || 0 : 0; sp += care + loan + extra * f;
     let evv = 0; if (m % 12 === 0) for (const e of S.ev) if (+e.age === age) evv += (+e.v || 0) * f;
@@ -245,7 +248,7 @@ function sim(extra){
     if (m % 12 === 0) rows.push({ age, f, loan:loan / f, inc:Object.fromEntries(Object.entries(inc).map(([k, v]) => [k, v / f])), totI:totI / f, sp:(sp) / f, gsp:Object.fromEntries(Object.entries(gsp).map(([k, v]) => [k, v / f])), care:care / f, ev:evv / f, assets:0 });
     if (m % 12 === 11) rows[rows.length - 1].assets = (cash + stock + pot) / f;
   }
-  return { monS, irrS, grpM, rows, gone, short, end:rows[rows.length - 1].assets, P, ill:illSum(), tax:taxes(), mon:monS.reduce((a, b) => a + b, 0) + illSum(), irr:irrS.reduce((a, b) => a + b, 0) };
+  return { monS, irrS, monSP, irrSP, grpP, grpM, rows, gone, short, end:rows[rows.length - 1].assets, P, ill:illSum(), tax:taxes(), mon:monS.reduce((a, b) => a + b, 0) + illSum(), irr:irrS.reduce((a, b) => a + b, 0), monP:monSP.map((x, p) => x.reduce((a, b) => a + b, 0) + illSum() * ratio("health", p)), irrP:irrSP.map(x => x.reduce((a, b) => a + b, 0)) };
 }
 function room(){ let lo = -500, hi = 1000; for (let i = 0; i < 30; i++){ const mid = (lo + hi) / 2, r = sim(mid); if (r.gone == null) lo = mid; else hi = mid; } return Math.floor(lo); }
 let R = sim(), RM = room();
@@ -302,8 +305,8 @@ function pIn(){
   const div0 = (+S.stock || 0) * S.divY / 1200 * (1 - .154);
   const A = assetTot(), tiles = [["re","부동산",A.re],["st","주식",A.st],["pe","연금",A.pe],["sv","저축",A.sv]];
   const G = {
-   re: () => acc("내 집", "팔지 않고 사는 집 · 남은 자산 그래프에는 안 들어가요", fld("homeV", "집 시세", "만원", S.house === "r" ? "전월세면 보증금을 넣어요" : "")) + acc("임대 부동산", "월세 받는 집·상가 · 임대소득도 건강보험료와 피부양자 자격에 들어가요", fld("estV", "시세", "만원") + fld("rent", "한 달 월세 수입", "만원") + fld("rentCut", "세금·관리비·공실로 빠지는 몫", "%", "종합소득세, 수리비, 비는 달을 감안해요")) + acc("주택연금", "55세부터 · 집에 살면서 집을 담보로 평생 받아요 (정액형은 금액이 그대로)", fld("hp", "한 달 받는 돈", "만원", "한국주택금융공사에서 예상액 조회") + fld("hpAt", "받기 시작 나이", "세")),
-   st: () => acc("주식·ETF와 배당금", "배당금은 15.4% 세금을 떼고 계산해요 · 연 2,000만원 넘으면 종합과세" + acc("다른 투자소득", "채권·펀드·리츠·지분 배당 등 · 세후로 넣어요", fld("invInc", "한 달 들어오는 돈", "만원") + fld("invTo", "몇 살까지", "세")),
+   re: () => acc("내 집", "팔지 않고 사는 집 · 남은 자산 그래프에는 안 들어가요", fld("homeV", "집 시세", "만원", S.house === "r" ? "전월세면 보증금을 넣어요" : "")) + acc("임대 부동산", "월세 받는 집·상가 · 임대소득도 건강보험료와 피부양자 자격에 들어가요", fld("estV", "시세", "만원") + fld("rentCut", "세금·관리비·공실로 빠지는 몫", "%", "종합소득세, 수리비, 비는 달을 감안해요")) + acc("주택연금", "55세부터 · 집에 살면서 집을 담보로 평생 받아요 (정액형은 금액이 그대로)", fld("hp", "한 달 받는 돈", "만원", "한국주택금융공사에서 예상액 조회") + fld("hpAt", "받기 시작 나이", "세")),
+   st: () => acc("주식·ETF와 배당금", "배당금은 15.4% 세금을 떼고 계산해요 · 연 2,000만원 넘으면 종합과세",
     fld("stock", "지금 주식·ETF 평가액", "만원") + fld("divY", "배당 수익률", "%/년", "고배당 ETF는 보통 3~5%") + fld("stockG", "주가 오르는 속도", "%/년") +
     `<div class="row it"><b>한 달 배당금 (세후)</b><b class="gain">${m1(div0)}만</b></div>`),
    pe: () => acc(S.pen === "gov" ? "공무원·군인·사학연금" : "국민연금", S.pen === "gov" ? "공단에서 예상액 확인 · 이 연금을 받으면 기초연금은 보통 못 받아요" : `내 나이면 ${n1}세부터 받아요 · 일찍 받으면 1년에 6% 깎이고, 늦추면 7.2% 늘어요 (최대 5년)`,
@@ -316,27 +319,40 @@ function pIn(){
   $("p-in").innerHTML = `<div class="hd"><h1>내 자산</h1><p>부동산 · 주식 · 연금 · 저축, 그리고 매달 들어오는 돈</p></div>
   <div class="tint row" style="margin-bottom:10px"><span>자산 모두<br><span class="s">부동산 포함 · 오늘 가치</span></span><b style="font-size:24px">${won(A.re + A.st + A.pe + A.sv)}</b></div>
   <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px">${tiles.map(([k, n, v]) => `<button data-at="${k}" class="ghost" style="min-height:70px;padding:6px 4px;line-height:1.3;${aTab === k ? "background:var(--main);border-color:var(--main);font-weight:700" : ""}">${n}<br><span style="font-size:13px">${won(v)}</span></button>`).join("")}</div>
+  <div class="card"><b style="font-size:18px">나이대별 매달 들어오는 돈</b><div class="s">연금·배당은 나이에 맞춰 자동 · 나머지는 10년 단위로 따로 넣어요 (오늘 가치)</div>
+   <div style="margin-top:10px">${decSeg()}</div>
+   ${decRows().length ? "" : `<div class="tint s" style="margin-bottom:8px">계획 기간에 ${PHN[dec]}가 없어요. 자산 흐름에서 기간을 늘려 보세요.</div>`}
+   ${["np","np2","basic","pot","div","hp"].filter(k => avgInc(k) > .05).map(k => `<div class="row it"><span>${SRC[k][0]}<br><span class="s">자동 · 이 나이대 평균</span></span><b class="gain">${m1(avgInc(k))}만</b></div>`).join("")}
+   <div class="k" style="margin-top:10px">지금 일</div><div class="seg" style="margin:4px 0 0">${JOBS.map(([v, t]) => `<button data-set="job" data-v="${v}" class="${S.job === v ? "on" : ""}" style="font-size:15px">${t}</button>`).join("")}</div>
+   ${dfld("workD", "일해서 버는 돈", "노인일자리 공익활동형은 월 30만원 안팎")}
+   ${dfld("rentD", "월세 수입 (세전)", `세금·관리비·공실로 ${S.rentCut}% 빼고 계산 · 부동산 칸에서 바꿔요`)}
+   ${dfld("invD", "다른 투자소득 (세후)", "채권·펀드·리츠·지분 배당 등")}
+   ${S.kids > 0 ? dfld("kidD", "자녀가 주는 용돈", "명절에 받는 건 빼고") : ""}
+   <div class="row it" style="border-top:2px solid var(--ink)"><b>${PHN[dec]} 한 달 평균 들어오는 돈</b><b>${m1(decRows().reduce((t, r) => t + r.totI, 0) / (decRows().length || 1))}만</b></div></div>
   ${G[aTab]()}
-  ${acc("일해서 버는 돈", "2026년 6월부터 국민연금 감액 기준이 월 519만원으로 올랐어요 · 노인일자리 공익활동형은 월 30만원 안팎",
-    `<div class="seg" style="margin:10px 0 0">${JOBS.map(([v, t]) => `<button data-set="job" data-v="${v}" class="${S.job === v ? "on" : ""}" style="font-size:15px">${t}</button>`).join("")}</div>` + fld("work", "한 달 수입", "만원") + fld("workTo", "몇 살까지", "세"))}
-  ${S.kids > 0 ? acc("자녀가 주는 용돈", "매달 받는 생활비·용돈 · 명절에 받는 건 빼고 넣어요", fld("kidAllow", "한 달 받는 돈", "만원")) : ""}
   <p class="s">${r0.age}세 기준 한 달 들어오는 돈 ${m1(r0.totI)}만원 (오늘 가치)</p>`;
 }
+let dec = 0;
+const decSeg = () => `<div class="seg" style="margin-bottom:12px">${PHN.map((n, i) => `<button data-dec="${i}" class="${dec === i ? "on" : ""}" style="line-height:1.2">${n}<br><span style="font-size:12px;font-weight:400">${PHA[i]}</span></button>`).join("")}</div>`;
+const dfld = (k, l, note) => `<div class="row it"><span>${l}${note ? `<br><span class="s">${note}</span>` : ""}</span><span style="white-space:nowrap"><input class="num" type="number" inputmode="decimal" data-dd="${k}" data-i="${dec}" value="${(S[k] || [])[dec] || 0}"><span class="u">만원</span></span></div>`;
+const decRows = () => R.rows.filter(r => phOf(r.age) === dec);
+const avgInc = k => { const rs = decRows(); return rs.length ? rs.reduce((t, r) => t + r.inc[k], 0) / rs.length : 0; };
 const assetTot = () => ({ re:(+S.homeV || 0) + (+S.estV || 0), st:+S.stock || 0, pe:(+S.pot || 0) + (+S.potIRP || 0), sv:+S.cash || 0 });
 let aTab = "pe";
 // ---------- 나가는 돈 ----------
 let outTab = "m";
 function pOut(){
-  const data = outTab === "m" ? MON : IRR, tots = outTab === "m" ? R.monS : R.irrS, mx = Math.max(...tots, 1);
-  $("p-out").innerHTML = `<div class="hd"><h1>나가는 돈</h1><p>${S.fam === "c" ? "부부" : "싱글"} 기준 예시예요. 눌러서 내 금액으로 바꿔요</p></div>
-   <div class="seg"><button data-ot="m" class="${outTab === "m" ? "on" : ""}">매달 ${m1(R.mon)}만</button><button data-ot="i" class="${outTab === "i" ? "on" : ""}">가끔 연 ${m1(R.irr)}만</button></div>
+  const data = outTab === "m" ? MON : IRR, tots = (outTab === "m" ? R.monSP : R.irrSP)[dec], mx = Math.max(...tots, 1);
+  $("p-out").innerHTML = `<div class="hd"><h1>나가는 돈</h1><p>${S.fam === "c" ? "부부" : "싱글"} 기준 예시예요. 나이대를 고르고 눌러서 내 금액으로 바꿔요</p></div>
+   ${decSeg()}
+   <div class="seg"><button data-ot="m" class="${outTab === "m" ? "on" : ""}">매달 ${m1(R.monP[dec])}만</button><button data-ot="i" class="${outTab === "i" ? "on" : ""}">가끔 연 ${m1(R.irrP[dec])}만</button></div>
    ${R.tax.tot > 0 ? `<div class="card"><div class="row"><b style="font-size:18px">세금</b><b>연 ${m1(R.tax.tot)}만 · 달 ${m1(R.tax.tot / 12)}만</b></div><div class="s">자산 탭의 시세와 차 정보로 자동 계산한 대략값이에요</div>
      ${R.tax.home ? `<div class="row it"><span>재산세 (사는 집)<br><span class="s">7월·9월에 나눠 나와요 · 공시가 9억 이하 1주택 특례 반영</span></span><b style="white-space:nowrap">${m1(R.tax.home)}만/년</b></div>` : ""}
      ${R.tax.jong ? `<div class="row it"><span>종합부동산세<br><span class="s">1주택 공시가 12억 초과분 · 60세부터 고령자 공제</span></span><b style="white-space:nowrap">${m1(R.tax.jong)}만/년</b></div>` : ""}
      ${R.tax.est ? `<div class="row it"><span>임대 부동산 보유세<br><span class="s">상가·건물 재산세 등 · 시세의 약 0.25%</span></span><b style="white-space:nowrap">${m1(R.tax.est)}만/년</b></div>` : ""}
      ${R.tax.car ? `<div class="row it"><span>자동차세<br><span class="s">1월에 1년치 미리 내면 할인돼요</span></span><b style="white-space:nowrap">${m1(R.tax.car)}만/년</b></div>${fld("carCC", "배기량", "cc")}${fld("carAge", "차 나이", "년", "3년째부터 해마다 5%씩 줄어요 (최대 50%)")}` : ""}</div>` : ""}
    ${R.ill ? `<div class="tint" style="margin-bottom:10px"><div class="row"><b>지병 관리비</b><b>+${m1(R.ill)}만/달</b></div><div class="s">${ILL.filter(i => S.ill[i[0]]).map(i => `<b style="color:var(--acc)">${i[1]}</b> · ${i[3]}`).join("<br>")}</div></div>` : ""}
-   <div class="tint row" style="margin-bottom:12px"><span>활동기 한 달 평균<br><span class="s">가끔 쓰는 돈을 12로 나눠 더함</span></span><b style="font-size:22px">${m1(R.mon + R.irr / 12)}만</b></div>` +
+   <div class="tint row" style="margin-bottom:12px"><span>${PHN[dec]} 한 달 평균<br><span class="s">가끔 쓰는 돈을 12로 나눠 더함${dec ? " · 따로 안 넣은 항목은 60대 × 시기별 비율" : ""}</span></span><b style="font-size:22px">${m1(R.monP[dec] + R.irrP[dec] / 12)}만</b></div>` +
    data.map((d, a) => [d, a]).filter(([d]) => d[2].some(vis)).sort((x, y) => tots[y[1]] - tots[x[1]]).map(([[n, g, items], a]) => `<button class="sec" data-sec="${a}"><span class="row"><b>${n}</b><b>${m1(tots[a])}만원${outTab === "i" ? "/년" : ""}</b></span>
     <span class="s" style="display:block;margin:2px 0 6px">${GRP[g]} · ${items.filter(vis).slice(0, 3).map(i => i[0]).join(" · ")}</span><span class="bar" style="height:5px"><i style="width:${tots[a] / mx * 100}%;background:#8a93a3"></i></span></button>`).join("") +
    `<div class="card" style="margin-top:14px"><b style="font-size:18px">큰돈 드는 일</b><div class="s">자녀 결혼, 차 바꾸기처럼 한 번에 나가는 돈 (오늘 가치)</div>` +
@@ -347,18 +363,18 @@ function pOut(){
 function openSec(a){
   const data = outTab === "m" ? MON : IRR, box = outTab === "m" ? S.mon : S.irr, add = outTab === "m" ? S.addM : S.addI, u = outTab === "m" ? "만원" : "만원/년";
   sheetCtx = () => openSec(a);
-  let h = data[a][2].map((it, c) => vis(it) ? `<div class="it"><div class="row"><span>${it[0]}${it[4] === "k" || it[4] === "d" ? `<br><span class="s">× 자녀 ${S.kids}명</span>` : it[4] === "dog" ? `<br><span class="s">× ${S.dogs}마리</span>` : it[4] === "cat" ? `<br><span class="s">× ${S.cats}마리</span>` : ""}</span><span style="white-space:nowrap"><input class="num" type="number" inputmode="decimal" data-box="${outTab}" data-k="${a}-${c}" value="${amt(box, `${a}-${c}`, it, data[a][1])}"><span class="u">${u}</span></span></div>${it[3] ? `<div class="tip"><b>아끼는 법</b> · ${it[3]}</div>` : ""}</div>` : "").join("");
+  let h = (dec ? `<div class="tint s" style="margin:8px 0">${PHN[dec]} 금액이에요. 따로 안 넣으면 60대 금액에 ${GRP[data[a][1]]} 비율 ${S.ph[data[a][1]][dec]}%를 곱해 자동으로 채워요.</div>` : "") + data[a][2].map((it, c) => vis(it) ? `<div class="it"><div class="row"><span>${it[0]}${it[4] === "k" || it[4] === "d" ? `<br><span class="s">× 자녀 ${S.kids}명</span>` : it[4] === "dog" ? `<br><span class="s">× ${S.dogs}마리</span>` : it[4] === "cat" ? `<br><span class="s">× ${S.cats}마리</span>` : ""}</span><span style="white-space:nowrap"><input class="num" type="number" inputmode="decimal" data-box="${outTab}" data-p="${dec}" data-k="${a}-${c}" value="${itemVal(outTab, a, c, it, data[a][1], dec)}"><span class="u">${u}</span></span></div>${it[3] ? `<div class="tip"><b>아끼는 법</b> · ${it[3]}</div>` : ""}</div>` : "").join("");
   h += `<div style="font-weight:700;color:var(--acc);margin-top:14px">내가 추가한 항목</div>` + (add[a] || []).map((x, j) => `<div class="row it"><input class="txt" data-an="${outTab}" data-a="${a}" data-j="${j}" value="${esc(x.n)}" placeholder="항목 이름" aria-label="항목 이름"><input class="num" style="width:76px" type="number" data-av="${outTab}" data-a="${a}" data-j="${j}" value="${x.v}" aria-label="금액"><button class="ghost" data-ax="${outTab}" data-a="${a}" data-j="${j}" aria-label="빼기">✕</button></div>`).join("") + `<button class="btn line" data-aadd="${outTab}" data-a="${a}" style="margin-top:10px">＋ 항목 추가</button>`;
-  openSheet(`${data[a][0]} ${m1((outTab === "m" ? R.monS : R.irrS)[a])}만원${outTab === "i" ? "/년" : ""}`, h);
+  openSheet(`${PHN[dec]} ${data[a][0]} ${m1((outTab === "m" ? R.monSP : R.irrSP)[dec][a])}만원${outTab === "i" ? "/년" : ""}`, h);
 }
 // ---------- 시기별 ----------
 function pPh(){
   const at = [S.age, 70, 80].map(a => R.rows.find(r => r.age === Math.max(a, S.age)) || R.rows[R.rows.length - 1]);
   $("p-ph").innerHTML = `<div class="hd"><h1>시기별</h1><p>나이 들수록 여행은 줄고 병원비는 늘어요</p></div>
   <div class="phase">${at.map((r, i) => `<div><b>${PHN[i]}</b><div class="s">${PHA[i]}</div><div style="margin-top:6px;font-weight:700">${m1(r.sp)}만</div><div class="s">한 달 나감</div></div>`).join("")}</div>
-  <div class="card"><b style="font-size:18px">묶음별 비율</b><div class="s">활동기를 100으로 봤을 때 얼마나 쓰는지 (%)</div>
+  <div class="card"><b style="font-size:18px">묶음별 비율</b><div class="s">60대를 100으로 봤을 때 얼마나 쓰는지 (%) · 나가는 돈에서 70대·80대 금액을 따로 안 넣은 항목에 써요</div>
    <div class="row s" style="margin-top:10px"><span style="flex:1"></span>${PHN.map(p => `<span style="width:70px;text-align:center">${p}</span>`).join("")}</div>
-   ${Object.keys(GRP).map(g => `<div class="row it"><span style="flex:1">${GRP[g]}<br><span class="s">활동기 ${m1(R.grpM[g])}만</span></span>${[0,1,2].map(i => `<input class="num" style="width:70px;text-align:center" type="number" data-ph="${g}" data-i="${i}" value="${S.ph[g][i]}" aria-label="${GRP[g]} ${PHN[i]}">`).join("")}</div>`).join("")}</div>
+   ${Object.keys(GRP).map(g => `<div class="row it"><span style="flex:1">${GRP[g]}<br><span class="s">60대 ${m1(R.grpM[g])}만</span></span>${[0,1,2].map(i => `<input class="num" style="width:70px;text-align:center" type="number" data-ph="${g}" data-i="${i}" value="${S.ph[g][i]}" aria-label="${GRP[g]} ${PHN[i]}">`).join("")}</div>`).join("")}</div>
   <div class="card"><b style="font-size:18px">요양보호사·간병</b><div class="s">나이 들어 혼자 생활이 어려워지면 요양보호사 도움을 받아요. 장기요양등급을 받으면 비용의 15~20%만 내요 (기초생활수급자는 무료, 저소득은 감경).</div>
    <div class="k" style="margin-top:10px">돌봄 방식 (한 사람 한 달 기준)</div>
    <div class="seg" style="grid-auto-flow:row;grid-template-columns:1fr 1fr;border-radius:18px">${CARE.map(([v, n, d, c]) => `<button data-care="${v}" class="${S.careT === v ? "on" : ""}" style="border-radius:14px;min-height:62px;line-height:1.25">${n}<br><span style="font-size:13px;font-weight:400">${d} · 약 ${c}만</span></button>`).join("")}</div>
@@ -433,6 +449,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return; const d = t.dataset;
   if (d.ill){ if (d.ill === "none") S.ill = {}; else { const c = S.ill[d.ill] || 0; S.ill[d.ill] = S.fam === "c" ? (c + 1) % 3 : (c ? 0 : 1); } recalc(); if ($("onb").classList.contains("on")) onb(); else if (sheetCtx) sheetCtx(); return; }
   if (d.kg){ S.kgive = S.kgive || {}; S.kgive[d.kg] = !S.kgive[d.kg]; S.ev = S.ev.filter(x => !x.kid).concat(kidEv()); recalc(); if ($("onb").classList.contains("on")) onb(); else if (sheetCtx) sheetCtx(); return; }
+  if (d.dec != null){ dec = +d.dec; all(); return; }
   if (d.st2){ S.stown = d.st2 === "1"; recalc(); return; }
   if (d.care){ S.careT = d.care; S.care = CARE.find(c => c[0] === d.care)[3]; recalc(); return; }
   if (d.at){ aTab = d.at; pIn(); }
@@ -451,14 +468,15 @@ document.addEventListener("click", e => {
     else if (d.set === "kids"){ S.kids = +v; S.ev = S.ev.filter(x => !x.kid).concat(kidEv()); }
     else if (d.set === "careN"){ S.careN = +v; }
     else if (d.set === "dogs" || d.set === "cats"){ S[d.set] = +v; }
-    else if (d.set === "kallow"){ S.kallow = v; S.kidAllow = v === "y" ? 30 : 0; }
+    else if (d.set === "kallow"){ S.kallow = v; S.kidD = v === "y" ? [20,30,40] : [0,0,0]; }
     else { S[d.set] = v; if (d.set === "fam" || d.set === "house"){ S.mon = {}; S.irr = {}; } }
     recalc(); if ($("onb").classList.contains("on")) onb(); else if (sheetCtx) sheetCtx(); }
 });
 let tmr = 0;
 document.addEventListener("input", e => {
   const t = e.target, d = t.dataset, v = t.type === "number" ? (t.value === "" ? 0 : +t.value) : t.value;
-  if (d.box) (d.box === "m" ? S.mon : S.irr)[d.k] = v;
+  if (d.box){ const pp = +d.p || 0; if (pp) (d.box === "m" ? S.monP : S.irrP)[pp][d.k] = v; else (d.box === "m" ? S.mon : S.irr)[d.k] = v; }
+  else if (d.dd){ S[d.dd] = (S[d.dd] || [0,0,0]).slice(); S[d.dd][+d.i] = v; }
   else if (d.an) (d.an === "m" ? S.addM : S.addI)[d.a][d.j].n = v;
   else if (d.av) (d.av === "m" ? S.addM : S.addI)[d.a][d.j].v = v;
   else if (d.en != null) S.ev[d.en].n = v; else if (d.ea != null) S.ev[d.ea].age = v; else if (d.ev != null) S.ev[d.ev].v = v;
