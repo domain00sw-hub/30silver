@@ -116,8 +116,10 @@ const MON = [
   ["종교·기부", 3, 5, "기부금은 세액공제를 받을 수 있어요."]]],
  ["나 꾸미기·기타", "life", [
   ["옷·미용", 5, 8, "계절 바뀔 때 한 번에, 아울렛·시즌오프로."],
-  ["생활용품", 5, 8, "자주 쓰는 건 대용량·정기배송으로."],
-  ["반려동물", 10, 10, "펫보험보다 비상금 통장이 나을 때가 많아요.", "pet"]]],
+  ["생활용품", 5, 8, "자주 쓰는 건 대용량·정기배송으로."]]],
+ ["반려동물", "life", [
+  ["강아지 (사료·간식·미용) · 1마리당", 15, 15, "미용은 집에서 부분 미용을 섞으면 반으로 줄어요. 사료는 대용량·정기배송으로.", "dog"],
+  ["고양이 (사료·모래·간식) · 1마리당", 10, 10, "모래·사료는 대용량 묶음 구매가 훨씬 싸요.", "cat"]]],
 ];
 const IRR = [
  ["여행", "leis", [
@@ -131,6 +133,9 @@ const IRR = [
   ["치과·임플란트", 40, 60, "65세부터 임플란트 2개까지 건강보험이 적용돼요 (본인부담 30%)."],
   ["건강검진 (추가)", 20, 40, "국가건강검진 무료 항목을 먼저 받고, 필요한 것만 추가해요."],
   ["한방·도수치료", 15, 20, "실손 보장 범위를 먼저 확인해요."]]],
+ ["반려동물", "life", [
+  ["강아지 병원비·예방접종 · 1마리당", 50, 50, "예방접종은 지자체·동물병원 할인 행사를 이용하고, 나이 들면 병원비가 크게 늘어요.", "dog"],
+  ["고양이 병원비·예방접종 · 1마리당", 40, 40, "중성화·접종은 지자체 지원 사업을 먼저 확인해요.", "cat"]]],
  ["집·차", "life", [
   ["가전·가구 교체", 30, 40, "고효율 가전은 한전 환급 사업이 있어요."],
   ["집 수리", 30, 50, "지자체 노후주택 집수리 지원 사업을 찾아봐요."],
@@ -141,7 +146,7 @@ const SRC = { np:["국민연금 (나)","--i1"], np2:["국민연금 (배우자)",
 const PHN = ["활동기", "완만기", "돌봄기"], PHA = ["~69세", "70~79세", "80세~"];
 const Y0 = 2026;
 const normAge = birth => birth <= 1952 ? 60 : birth <= 1956 ? 61 : birth <= 1960 ? 62 : birth <= 1964 ? 63 : birth <= 1968 ? 64 : 65;
-const DEF = () => ({ v:1, done:false, job:"r", ill:{}, pen:"np", par:"n", kdep:"i", car:"y", pet:"n", reg:"m", style:"n", inv:"d", invInc:0, invTo:90, loanY:"n", loanPay:0, loanTo:70, kidAllow:0, kallow:"n", kgive:{ wed:1 }, rentCut:20, fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
+const DEF = () => ({ v:1, done:false, job:"r", ill:{}, pen:"np", par:"n", kdep:"i", car:"y", dogs:0, cats:0, reg:"m", style:"n", inv:"d", invInc:0, invTo:90, loanY:"n", loanPay:0, loanTo:70, kidAllow:0, kallow:"n", kgive:{ wed:1 }, rentCut:20, fam:"s", kids:2, house:"o", age:60, age2:58, years:30, infl:2.5,
   np:100, npAt:null, np2:50, np2At:null, basic:false, pot:10000, potIRP:5000, potAt:60, potYrs:20, potR:3,
   cash:15000, cashR:3, homeV:50000, estV:0, stock:10000, stockG:3, divY:3, rent:0, work:0, workTo:65, hp:0, hpAt:60,
   mon:{}, irr:{}, addM:{}, addI:{}, ph:{ life:[100,95,90], house:[100,100,100], health:[100,140,200], leis:[100,60,25], fam:[100,80,60] }, care:100, careAt:80, ev:null });
@@ -151,12 +156,12 @@ const save = () => { try { localStorage.setItem("silver.v1", JSON.stringify(S));
 const won = v => { const a = Math.abs(v), r = Math.round(a); const t = r >= 10000 ? Math.floor(r / 10000) + "억" + (r % 10000 ? " " + (r % 10000).toLocaleString("ko-KR") + "만" : "") : r.toLocaleString("ko-KR") + "만"; return (v < 0 ? "-" : "") + t + "원"; };
 const m1 = v => (Math.round(v * 10) / 10).toLocaleString("ko-KR");
 const sg = v => (v > 0 ? "+" : "") + m1(v);
-const FLAG = { r:() => S.house === "r", k:() => S.kids > 0, d:() => S.kids > 0 && S.kdep === "d", p:() => S.par === "y", c:() => S.car === "y", pet:() => S.pet === "y" };
+const FLAG = { r:() => S.house === "r", k:() => S.kids > 0, d:() => S.kids > 0 && S.kdep === "d", p:() => S.par === "y", c:() => S.car === "y", dog:() => S.dogs > 0, cat:() => S.cats > 0 };
 const vis = it => !it[4] || FLAG[it[4]]();
 const REG = { m:1, b:.93, l:.85 }, STY = { a:.8, n:1, f:1.3 };
 const gfac = g => (g === "life" || g === "house" ? REG[S.reg] || 1 : 1) * (g === "life" || g === "leis" || g === "fam" ? STY[S.style] || 1 : 1);
 const amt = (box, key, it, g) => box[key] != null ? +box[key] || 0 : Math.round((S.fam === "c" ? it[2] : it[1]) * (g ? gfac(g) : 1) * 10) / 10;
-const mult = it => it[4] === "k" || it[4] === "d" ? S.kids : 1;
+const mult = it => it[4] === "k" || it[4] === "d" ? S.kids : it[4] === "dog" ? S.dogs : it[4] === "cat" ? S.cats : 1;
 const KG = [["wed","결혼자금",3000,3],["home","집 마련 도움",5000,5],["biz","사업자금",3000,2]];
 const ORD = i => ["첫째","둘째","셋째","넷째"][i] || (i + 1) + "째";
 function kidEv(){ const ev = []; for (const [k, n, v, d] of KG) if (S.kgive && S.kgive[k]) for (let i = 0; i < S.kids; i++) ev.push({ n:`자녀 ${n} (${ORD(i)})`, age:+S.age + d + i * 3, v, kid:1 }); return ev; }
@@ -299,7 +304,7 @@ function pOut(){
    <div class="seg"><button data-ot="m" class="${outTab === "m" ? "on" : ""}">매달 ${m1(R.mon)}만</button><button data-ot="i" class="${outTab === "i" ? "on" : ""}">가끔 연 ${m1(R.irr)}만</button></div>
    ${R.ill ? `<div class="tint" style="margin-bottom:10px"><div class="row"><b>지병 관리비</b><b>+${m1(R.ill)}만/달</b></div><div class="s">${ILL.filter(i => S.ill[i[0]]).map(i => `<b style="color:var(--acc)">${i[1]}</b> · ${i[3]}`).join("<br>")}</div></div>` : ""}
    <div class="tint row" style="margin-bottom:12px"><span>활동기 한 달 평균<br><span class="s">가끔 쓰는 돈을 12로 나눠 더함</span></span><b style="font-size:22px">${m1(R.mon + R.irr / 12)}만</b></div>` +
-   data.map((d, a) => [d, a]).sort((x, y) => tots[y[1]] - tots[x[1]]).map(([[n, g, items], a]) => `<button class="sec" data-sec="${a}"><span class="row"><b>${n}</b><b>${m1(tots[a])}만원${outTab === "i" ? "/년" : ""}</b></span>
+   data.map((d, a) => [d, a]).filter(([d]) => d[2].some(vis)).sort((x, y) => tots[y[1]] - tots[x[1]]).map(([[n, g, items], a]) => `<button class="sec" data-sec="${a}"><span class="row"><b>${n}</b><b>${m1(tots[a])}만원${outTab === "i" ? "/년" : ""}</b></span>
     <span class="s" style="display:block;margin:2px 0 6px">${GRP[g]} · ${items.filter(vis).slice(0, 3).map(i => i[0]).join(" · ")}</span><span class="bar" style="height:5px"><i style="width:${tots[a] / mx * 100}%;background:#8a93a3"></i></span></button>`).join("") +
    `<div class="card" style="margin-top:14px"><b style="font-size:18px">큰돈 드는 일</b><div class="s">자녀 결혼, 차 바꾸기처럼 한 번에 나가는 돈 (오늘 가치)</div>` +
    S.ev.map((e, i) => `<div class="row it"><input class="txt" data-en="${i}" value="${esc(e.n)}" aria-label="이름"><input class="num" style="width:58px" type="number" data-ea="${i}" value="${e.age}" aria-label="나이"><span class="u" style="margin:0">세</span><input class="num" style="width:76px" type="number" data-ev="${i}" value="${e.v}" aria-label="금액"><button class="ghost" data-ex="${i}" aria-label="빼기">✕</button></div>`).join("") +
@@ -309,7 +314,7 @@ function pOut(){
 function openSec(a){
   const data = outTab === "m" ? MON : IRR, box = outTab === "m" ? S.mon : S.irr, add = outTab === "m" ? S.addM : S.addI, u = outTab === "m" ? "만원" : "만원/년";
   sheetCtx = () => openSec(a);
-  let h = data[a][2].map((it, c) => vis(it) ? `<div class="it"><div class="row"><span>${it[0]}${it[4] === "k" || it[4] === "d" ? `<br><span class="s">× 자녀 ${S.kids}명</span>` : ""}</span><span style="white-space:nowrap"><input class="num" type="number" inputmode="decimal" data-box="${outTab}" data-k="${a}-${c}" value="${amt(box, `${a}-${c}`, it, data[a][1])}"><span class="u">${u}</span></span></div>${it[3] ? `<div class="tip"><b>아끼는 법</b> · ${it[3]}</div>` : ""}</div>` : "").join("");
+  let h = data[a][2].map((it, c) => vis(it) ? `<div class="it"><div class="row"><span>${it[0]}${it[4] === "k" || it[4] === "d" ? `<br><span class="s">× 자녀 ${S.kids}명</span>` : it[4] === "dog" ? `<br><span class="s">× ${S.dogs}마리</span>` : it[4] === "cat" ? `<br><span class="s">× ${S.cats}마리</span>` : ""}</span><span style="white-space:nowrap"><input class="num" type="number" inputmode="decimal" data-box="${outTab}" data-k="${a}-${c}" value="${amt(box, `${a}-${c}`, it, data[a][1])}"><span class="u">${u}</span></span></div>${it[3] ? `<div class="tip"><b>아끼는 법</b> · ${it[3]}</div>` : ""}</div>` : "").join("");
   h += `<div style="font-weight:700;color:var(--acc);margin-top:14px">내가 추가한 항목</div>` + (add[a] || []).map((x, j) => `<div class="row it"><input class="txt" data-an="${outTab}" data-a="${a}" data-j="${j}" value="${esc(x.n)}" placeholder="항목 이름" aria-label="항목 이름"><input class="num" style="width:76px" type="number" data-av="${outTab}" data-a="${a}" data-j="${j}" value="${x.v}" aria-label="금액"><button class="ghost" data-ax="${outTab}" data-a="${a}" data-j="${j}" aria-label="빼기">✕</button></div>`).join("") + `<button class="btn line" data-aadd="${outTab}" data-a="${a}" style="margin-top:10px">＋ 항목 추가</button>`;
   openSheet(`${data[a][0]} ${m1((outTab === "m" ? R.monS : R.irrS)[a])}만원${outTab === "i" ? "/년" : ""}`, h);
 }
@@ -363,7 +368,7 @@ function infoHtml(){
   + L("부동산", grid("house", [["o","집만","아파트·주택"],["b","집 + 월세","상가·건물·오피스텔"],["r","전월세","내 집 없음"]], 3))
   + L("투자", grid("inv", [["no","없음",""],["d","주식·배당",""],["m","주식 + 다른","이자·채권·펀드"]], 3))
   + L("빚", grid("loanY", [["n","없어요",""],["y","대출 갚는 중",""]]))
-  + sect("생활") + L("차", grid("car", [["y","있어요",""],["n","없어요",""]])) + L("반려동물", grid("pet", [["y","있어요",""],["n","없어요",""]]))
+  + sect("생활") + L("차", grid("car", [["y","있어요",""],["n","없어요",""]])) + L("반려동물 · 강아지", segH("dogs", [[0,"없음"],[1,"1마리"],[2,"2마리"],[3,"3마리+"]])) + L("반려동물 · 고양이", segH("cats", [[0,"없음"],[1,"1마리"],[2,"2마리"],[3,"3마리+"]]))
   + L("사는 곳", grid("reg", [["m","수도권",""],["b","광역시",""],["l","그 밖의 지역",""]], 3))
   + L("씀씀이", grid("style", [["a","아껴 써요","80%"],["n","보통",""],["f","여유 있게","130%"]], 3));
 }
@@ -402,6 +407,7 @@ document.addEventListener("click", e => {
     else if (d.set === "loanY"){ S.loanY = v; Object.assign(S, PRE.loan[v]); S.loanTo = +S.age + 10; }
     else if (d.set === "car"){ S.car = v; S.ev = S.ev.filter(x => x.n !== "차 바꾸기"); if (v === "y") S.ev.push({ n:"차 바꾸기", age:+S.age + 8, v:2500 }); }
     else if (d.set === "kids"){ S.kids = +v; S.ev = S.ev.filter(x => !x.kid).concat(kidEv()); }
+    else if (d.set === "dogs" || d.set === "cats"){ S[d.set] = +v; }
     else if (d.set === "kallow"){ S.kallow = v; S.kidAllow = v === "y" ? 30 : 0; }
     else { S[d.set] = v; if (d.set === "fam" || d.set === "house"){ S.mon = {}; S.irr = {}; } }
     recalc(); if ($("onb").classList.contains("on")) onb(); else if (sheetCtx) sheetCtx(); }
